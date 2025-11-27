@@ -10,42 +10,54 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
+
 @Component
 public class JwtAuthFilter implements WebFilter {
 
     @Autowired
     private JwtUtil jwtUtil;
 
+    // OPEN ENDPOINTS – NO AUTH REQUIRED
+    private static final List<String> OPEN_API_PATHS = List.of(
+            "/api/users/login",
+            "/api/users/register"
+    );
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
 
         String path = exchange.getRequest().getURI().getPath();
 
-        // Allow open routes (login/register)
-        if (path.contains("/user/login") || path.contains("/user/register")) {
+        // Allow unprotected URLs
+        if (isOpenPath(path)) {
             return chain.filter(exchange);
         }
 
-        // Check token exists
-        if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
-            return deny(exchange, "Missing Authorization Header");
-        }
+        // Check for Authorization header
+        String authHeader = exchange.getRequest()
+                .getHeaders()
+                .getFirst(HttpHeaders.AUTHORIZATION);
 
-        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return deny(exchange, "Invalid Authorization Header");
+            return deny(exchange);
         }
 
         String token = authHeader.substring(7);
 
+        // Validate token
         if (!jwtUtil.validateToken(token)) {
-            return deny(exchange, "Invalid or Expired Token");
+            return deny(exchange);
         }
 
         return chain.filter(exchange);
     }
 
-    private Mono<Void> deny(ServerWebExchange exchange, String message) {
+    private boolean isOpenPath(String path) {
+        return OPEN_API_PATHS.stream().anyMatch(path::startsWith);
+    }
+
+    private Mono<Void> deny(ServerWebExchange exchange) {
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
         return exchange.getResponse().setComplete();
     }
