@@ -50,7 +50,23 @@ public class JwtAuthFilter implements WebFilter {
             return deny(exchange);
         }
 
-        return chain.filter(exchange);
+        // ⭐ Extract claims
+        String email = jwtUtil.extractEmail(token);
+        String userId = jwtUtil.extractUserId(token);
+        String role = jwtUtil.extractRole(token);
+
+        // ⭐ Forward the claims as headers
+        ServerWebExchange updatedExchange = exchange.mutate()
+                .request(req -> req
+                        .headers(headers -> {
+                            headers.add("X-User-Id", userId);
+                            headers.add("X-Email", email);
+                            headers.add("X-Role", role);
+                        })
+                )
+                .build();
+
+        return chain.filter(updatedExchange);
     }
 
     private boolean isOpenPath(String path) {
@@ -62,3 +78,4 @@ public class JwtAuthFilter implements WebFilter {
         return exchange.getResponse().setComplete();
     }
 }
+
