@@ -62,9 +62,9 @@ public class JwtAuthFilter implements WebFilter {
         ServerWebExchange updatedExchange = exchange.mutate()
                 .request(req -> req
                         .headers(headers -> {
-                            headers.add("X-User-Id", userId);
-                            headers.add("X-Email", email);
-                            headers.add("X-Role", role);
+                            headers.set("X-User-Id", userId);
+                            headers.set("X-Email", email);
+                            headers.set("X-Role", role);
                         })
                 )
                 .build();
