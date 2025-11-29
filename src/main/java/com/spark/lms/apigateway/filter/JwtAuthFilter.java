@@ -4,6 +4,9 @@ import com.spark.lms.apigateway.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
@@ -54,7 +57,7 @@ public class JwtAuthFilter implements WebFilter {
         String email = jwtUtil.extractEmail(token);
         String userId = jwtUtil.extractUserId(token);
         String role = jwtUtil.extractRole(token);
-
+        System.out.println(role);
         // ⭐ Forward the claims as headers
         ServerWebExchange updatedExchange = exchange.mutate()
                 .request(req -> req
@@ -65,8 +68,15 @@ public class JwtAuthFilter implements WebFilter {
                         })
                 )
                 .build();
+        
+        //Authorize user and set Reactive Security Context
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+        		userId,
+        		null,
+        		List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
 
-        return chain.filter(updatedExchange);
+        return chain.filter(updatedExchange)
+        		.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 
     private boolean isOpenPath(String path) {
