@@ -2,6 +2,7 @@ package com.spark.lms.apigateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
@@ -33,6 +34,9 @@ public class SecurityConfig {
 						.pathMatchers("/api/users/getUserProfile").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 //						API COURSES
 						.pathMatchers("/api/courses").permitAll()
+						.pathMatchers(HttpMethod.GET, "/api/courses/**").permitAll()
+//						API ASSIGNMENTS
+						.pathMatchers(HttpMethod.GET, "/api/assignments/*").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 						.anyExchange().authenticated()
 						)
 				.addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION)
