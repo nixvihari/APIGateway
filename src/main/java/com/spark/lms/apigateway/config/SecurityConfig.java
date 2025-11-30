@@ -34,7 +34,9 @@ public class SecurityConfig {
 						.pathMatchers("/api/users/getUserProfile").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 //						API COURSES
 						.pathMatchers("/api/courses").permitAll()
-						.pathMatchers(HttpMethod.GET,"/api/courses/**").permitAll()
+						.pathMatchers(HttpMethod.GET, "/api/courses/**").permitAll()
+//						API ASSIGNMENTS
+						.pathMatchers(HttpMethod.GET, "/api/assignments/*").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 						.anyExchange().authenticated()
 						)
 				.addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION)
