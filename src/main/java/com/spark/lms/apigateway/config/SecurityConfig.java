@@ -2,6 +2,7 @@ package com.spark.lms.apigateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
@@ -15,41 +16,73 @@ import com.spark.lms.apigateway.filter.JwtAuthFilter;
 @Configuration
 public class SecurityConfig {
 
-	private final JwtAuthFilter jwtAuthFilter;
+    private final JwtAuthFilter jwtAuthFilter;
 
-	public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
-		super();
-		this.jwtAuthFilter = jwtAuthFilter;
-	}
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+        this.jwtAuthFilter = jwtAuthFilter;
+    }
 
-	@Bean
-	public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
-		return http
-				.csrf(ServerHttpSecurity.CsrfSpec::disable)
-				.cors(corsSpec -> corsSpec.configurationSource(corsConfigurationSource()))
-				.authorizeExchange(auth -> auth
-//						API USERS
-						.pathMatchers("/api/users/register", "/api/users/login").permitAll()
-						.pathMatchers("/api/users/getUserProfile").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
-//						API COURSES
-						.pathMatchers("/api/courses").permitAll()
-						.anyExchange().authenticated()
-						)
-				.addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION)
-				.build();
-	}
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
 
-	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowCredentials(true);
-		config.addAllowedOrigin("http://localhost:3000"); // React
-		config.addAllowedHeader("*");
-		config.addAllowedMethod("*");
+        return http
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .cors(corsSpec -> corsSpec.configurationSource(corsConfigurationSource()))
+                .authorizeExchange(auth -> auth
 
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", config);
-		return source;
-	}
+                        // ============================
+                        // USER SERVICE (PUBLIC)
+                        // ============================
+                        .pathMatchers("/api/users/register", "/api/users/login").permitAll()
+                        .pathMatchers("/api/users/getUserProfile")
+                                .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 
+                        // ============================
+                        // COURSE SERVICE SECURITY RULES
+                        // ============================
+
+                        // PUBLIC
+                        .pathMatchers(HttpMethod.GET, "/api/courses").permitAll()
+
+                        // ANY LOGGED-IN USER (STUDENT, TEACHER, ADMIN)
+                        .pathMatchers(HttpMethod.GET, "/api/courses/*")
+                                .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
+
+                        // STUDENT ONLY
+                        .pathMatchers("/api/courses/enrolledCourses")
+                                .hasAuthority("ROLE_STUDENT")
+
+                        // TEACHER + ADMIN
+                        .pathMatchers(HttpMethod.POST, "/api/courses/addCourse")
+                                .hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
+
+                        .pathMatchers(HttpMethod.PUT, "/api/courses/updateCourse/**")
+                                .hasAnyAuthority("ROLE_TEACHER", "ROLE_ADMIN")
+
+                        // ADMIN ONLY
+                        .pathMatchers(HttpMethod.DELETE, "/api/courses/deleteCourse/**")
+                                .hasAuthority("ROLE_ADMIN")
+
+                        // ============================
+                        // ALL OTHER ENDPOINTS → REQUIRE AUTH
+                        // ============================
+                        .anyExchange().authenticated()
+                )
+                .addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowCredentials(true);
+        config.addAllowedOrigin("http://localhost:3000"); // React
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
 }
+
