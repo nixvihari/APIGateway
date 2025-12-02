@@ -49,6 +49,9 @@ public class SecurityConfig {
 
 						// STUDENT + ADMIN
 						.pathMatchers("/api/courses/enrolledCourses").hasAnyAuthority("ROLE_STUDENT", "ROLE_ADMIN")
+						// STUDENT + ADMIN → ENROLL IN A COURSE
+						.pathMatchers(HttpMethod.POST, "/api/courses/enroll/**").hasAnyAuthority("ROLE_STUDENT", "ROLE_ADMIN")
+
 
 						// TEACHER + ADMIN
 						.pathMatchers(HttpMethod.POST, "/api/courses/addCourse")
