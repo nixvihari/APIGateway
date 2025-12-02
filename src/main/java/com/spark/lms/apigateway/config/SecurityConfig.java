@@ -15,12 +15,19 @@ import com.spark.lms.apigateway.filter.JwtAuthFilter;
 
 @Configuration
 public class SecurityConfig {
-
-    private final JwtAuthFilter jwtAuthFilter;
-
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    
+  private final JwtAuthFilter jwtAuthFilter;
+  
+  public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
-    }
+  }
+
+//						API USERS
+						
+//						API COURSES
+						.anyExchange().authenticated()
+						
+    
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
@@ -40,17 +47,19 @@ public class SecurityConfig {
                         // ============================
                         // COURSE SERVICE SECURITY RULES
                         // ============================
+                        
+                        
 
                         // PUBLIC
                         .pathMatchers(HttpMethod.GET, "/api/courses").permitAll()
 
                         // ANY LOGGED-IN USER (STUDENT, TEACHER, ADMIN)
-                        .pathMatchers(HttpMethod.GET, "/api/courses/*")
-                                .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
+                         .pathMatchers(HttpMethod.GET, "/api/courses/**")
+                                   .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
 
-                        // STUDENT ONLY
+                        // STUDENT + ADMIN
                         .pathMatchers("/api/courses/enrolledCourses")
-                                .hasAuthority("ROLE_STUDENT")
+                                .hasAuthority("ROLE_STUDENT", "ROLE_ADMIN")
 
                         // TEACHER + ADMIN
                         .pathMatchers(HttpMethod.POST, "/api/courses/addCourse")
@@ -62,6 +71,48 @@ public class SecurityConfig {
                         // ADMIN ONLY
                         .pathMatchers(HttpMethod.DELETE, "/api/courses/deleteCourse/**")
                                 .hasAuthority("ROLE_ADMIN")
+                         
+                        // ============================
+                        // ASSIGNMENT SERVICE SECURITY RULES
+                        // ============================
+                        // ANY LOGGED USER → get single assignment
+                        .pathMatchers(HttpMethod.GET, "/api/assignments/*").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
+                        .pathMatchers(HttpMethod.POST, "/api/assignments/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
+
+                        // TEACHER ONLY → create assignment
+                         .pathMatchers(HttpMethod.POST, "/api/assignments/create")
+                                   .hasAuthority("ROLE_TEACHER") 
+                        // ANY LOGGED USER → list by course
+                        .pathMatchers(HttpMethod.GET, "/api/assignments/by-course/*")
+                            .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER", "ROLE_STUDENT")
+                        // ADMIN + TEACHER → list all assignments
+                        .pathMatchers(HttpMethod.GET, "/api/assignments")
+                            .hasAnyAuthority("ROLE_ADMIN")
+                        // ADMIN + TEACHER → delete assignment
+                        .pathMatchers(HttpMethod.DELETE, "/api/assignments/*")
+                            .hasAnyAuthority("ROLE_ADMIN")
+
+                        // ============================
+                        // SUBMISSION SERVICE SECURITY RULES
+                        // ============================
+                        // STUDENT ONLY → submit assignment
+                        .pathMatchers(HttpMethod.POST, "/api/submissions/newSubmission")
+                            .hasAuthority("ROLE_STUDENT")
+                        // ADMIN + TEACHER → list all submissions
+                        .pathMatchers(HttpMethod.GET, "/api/submissions")
+                            .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
+                        // ADMIN + TEACHER → list by assignment
+                        .pathMatchers(HttpMethod.GET, "/api/submissions/by-assignment/*")
+                            .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
+                        // ADMIN + TEACHER → get or delete submission by id
+                        .pathMatchers("/api/submissions/*")
+                            .hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
+                        // ============================
+                        // FILE SERVICE (PUBLIC)
+                        // ============================
+                        .pathMatchers("/files/**").permitAll()
+
+
 
                         // ============================
                         // ALL OTHER ENDPOINTS → REQUIRE AUTH
